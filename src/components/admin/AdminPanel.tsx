@@ -69,16 +69,16 @@ export default function AdminPanel() {
     setError('')
     const load = async () => {
       if (tab === 'overview') {
-        const data = await api.admin.overview(token)
+        const data = await api.admin.overview()
         if (!cancelled) setOverview(data)
       } else if (tab === 'users') {
-        const data = await api.admin.users(token, usersPage)
+        const data = await api.admin.users(usersPage)
         if (!cancelled) { setUsers(data.users); setUsersPages(data.pages) }
       } else if (tab === 'interviews') {
-        const data = await api.admin.interviews(token, intPage)
+        const data = await api.admin.interviews(intPage)
         if (!cancelled) { setInterviews(data.interviews); setIntPages(data.pages) }
       } else {
-        const data = await api.admin.revenue(token)
+        const data = await api.admin.revenue()
         if (!cancelled) setRevenue(data)
       }
     }

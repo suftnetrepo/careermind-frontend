@@ -38,10 +38,14 @@ async function fetchJson<T>(
   }
   if (token) headers['Authorization'] = `Bearer ${token}`
 
-  const res = await fetch(`${API_URL}${path}`, { ...rest, headers })
+  return fetchResponse<T>(`${API_URL}${path}`, { ...rest, headers }, Boolean(token))
+}
+
+async function fetchResponse<T>(url: string, options: RequestInit, signOutOnUnauthorized: boolean): Promise<T> {
+  const res = await fetch(url, options)
   // A rejected login token in the browser (account suspended, secret changed,
   // refresh failed) — sign out rather than leave a page where every call fails
-  if (res.status === 401 && token && typeof window !== 'undefined') {
+  if (res.status === 401 && signOutOnUnauthorized && typeof window !== 'undefined') {
     import('next-auth/react').then(({ signOut }) => signOut({ callbackUrl: '/login' }))
   }
   if (!res.ok) {
@@ -49,6 +53,11 @@ async function fetchJson<T>(
     throw new Error(error.detail || 'Request failed')
   }
   return res.json()
+}
+
+function requestAdmin<T>(section: string, page?: number): Promise<T> {
+  const query = page === undefined ? '' : `?page=${page}`
+  return fetchResponse<T>(`/api/admin/${section}${query}`, { cache: 'no-store' }, true)
 }
 
 export const api = {
@@ -80,17 +89,17 @@ export const api = {
   },
 
   admin: {
-    overview: (token: string) =>
-      request<AdminOverview>('/api/v1/admin/overview', { token }),
+    overview: () =>
+      requestAdmin<AdminOverview>('overview'),
 
-    users: (token: string, page = 1) =>
-      request<Paged & { users: AdminUser[] }>(`/api/v1/admin/users?page=${page}`, { token }),
+    users: (page = 1) =>
+      requestAdmin<Paged & { users: AdminUser[] }>('users', page),
 
-    interviews: (token: string, page = 1) =>
-      request<Paged & { interviews: AdminInterview[] }>(`/api/v1/admin/interviews?page=${page}`, { token }),
+    interviews: (page = 1) =>
+      requestAdmin<Paged & { interviews: AdminInterview[] }>('interviews', page),
 
-    revenue: (token: string) =>
-      request<AdminRevenue>('/api/v1/admin/revenue', { token }),
+    revenue: () =>
+      requestAdmin<AdminRevenue>('revenue'),
 
     interviewDetail: (token: string, interview_id: string) =>
       request<AdminInterviewDetail>(`/api/v1/admin/interviews/${interview_id}`, { token }),
