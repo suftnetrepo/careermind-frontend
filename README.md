@@ -1,1 +1,23 @@
 # careermind-frontend
+
+## Journey analytics
+
+Collection defaults to off. To validate in a test environment, copy the
+analytics variables from `.env.example`, set the Firebase web app values, and
+set `NEXT_PUBLIC_ANALYTICS_TEST_MODE=true` before building or starting Next.js.
+
+Disable Enhanced Measurement in the GA4 test stream before testing. The app
+sends its own page views and filters the fields it supplies. In GA4 DebugView
+or browser network requests, verify that analytics requests contain no query
+strings, verification tokens, interview IDs, or form contents.
+
+Walk landing → registration → verification → sign-in → dashboard, then test
+the free and paid interview paths through setup, preview, device checks, live
+interview, feedback, study tools, history, and sign-out. Also test a failed
+microphone check, a failed sign-in, a payment return that is still pending,
+and a cancelled and completed account deletion. With test mode disabled,
+confirm that the browser makes no Analytics requests.
+
+The paid return event reports what the browser saw from the backend. A
+conversion that is counted once even without a browser return needs separate
+server-side instrumentation.

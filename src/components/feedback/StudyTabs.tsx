@@ -1,4 +1,5 @@
 'use client'
+import { track } from '@/lib/analytics'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
@@ -39,6 +40,11 @@ export default function StudyTabs({
   const [studyError, setStudyError] = useState('')
   // Premium by default — in testing it was faster and as good or better
   const [studyModel, setStudyModel] = useState<StudyModel>('gpt-4o')
+
+  function selectTab(tab: Tab) {
+    if (tab !== activeTab) track('journey_action', { action: `open_${tab}` })
+    setActiveTab(tab)
+  }
 
   async function handleGenerateStudy() {
     if (!session?.accessToken || !interviewId) return
@@ -83,7 +89,7 @@ export default function StudyTabs({
           {tabs.map(tab => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => selectTab(tab.id)}
               className={`shrink-0 border-b-2 px-4 text-sm font-bold transition-colors sm:px-6
                 ${activeTab === tab.id
                   ? 'border-indigo-500 text-indigo-600'
@@ -161,10 +167,10 @@ export default function StudyTabs({
                 <p className="mb-3 text-xs text-gray-400">Generated with {MODEL_NAMES[studyMaterials.model]}</p>
               )}
               <div className="flex gap-3 justify-center">
-                <button onClick={() => setActiveTab('flashcards')} className="btn-primary text-sm py-2">
+                <button onClick={() => selectTab('flashcards')} className="btn-primary text-sm py-2">
                   Study flashcards
                 </button>
-                <button onClick={() => setActiveTab('quiz')} className="btn-secondary text-sm py-2">
+                <button onClick={() => selectTab('quiz')} className="btn-secondary text-sm py-2">
                   Take quiz
                 </button>
               </div>

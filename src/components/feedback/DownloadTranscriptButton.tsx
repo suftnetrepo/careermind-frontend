@@ -1,4 +1,5 @@
 'use client'
+import { track } from '@/lib/analytics'
 import { useState } from 'react'
 import { useSession } from 'next-auth/react'
 import { Download } from 'lucide-react'
@@ -91,7 +92,10 @@ export default function DownloadTranscriptButton(props: Props) {
       className="btn-secondary flex items-center gap-2 px-4 disabled:opacity-50 disabled:cursor-not-allowed"
       disabled={empty || busy}
       title={empty ? 'No transcript was recorded for this interview' : undefined}
-      onClick={handleDownload}>
+      onClick={() => {
+        track('journey_action', { action: 'download_transcript' })
+        handleDownload()
+      }}>
       <Download className="w-4 h-4" /> Download transcript
     </button>
   )

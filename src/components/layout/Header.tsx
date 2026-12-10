@@ -1,4 +1,5 @@
 'use client'
+import { track } from '@/lib/analytics'
 import Link from 'next/link'
 import { useSession, signOut } from 'next-auth/react'
 
@@ -16,7 +17,10 @@ export function SignOutButton({
 }) {
   return (
     <button
-      onClick={() => signOut()}
+      onClick={() => {
+        track('journey_action', { action: 'sign_out', outcome: 'started' })
+        void signOut()
+      }}
       className={className ?? 'text-sm text-gray-400 hover:text-gray-600'}>
       {children}
     </button>

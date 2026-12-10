@@ -1,4 +1,5 @@
 'use client'
+import { track } from '@/lib/analytics'
 import { Suspense, useEffect, useState } from 'react'
 import { useSession } from 'next-auth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -36,11 +37,13 @@ function PaymentSuccess() {
       if (cancelled) return
       if (data?.completed) { router.replace(`/feedback?id=${id}`); return }
       if (data?.paid) {
+        track('journey_action', { action: 'payment_verified_on_return', outcome: 'success' })
         setInterview(data)
         setLoading(false)
         return
       }
       if (attempt >= POLL_ATTEMPTS) {
+        track('journey_action', { action: 'payment_verified_on_return', outcome: 'pending' })
         setError('Payment confirmed but interview is still being set up. Check your dashboard.')
         setLoading(false)
         return

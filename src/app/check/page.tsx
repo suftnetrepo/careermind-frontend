@@ -1,4 +1,5 @@
 'use client'
+import { track } from '@/lib/analytics'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { useSession } from 'next-auth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -149,7 +150,9 @@ function MicCheck() {
     setDrawerOpen(false)
 
     checkConnection().then(ok => {
-      if (current()) setChecks(c => ({ ...c, connection: ok ? 'pass' : 'fail' }))
+      if (!current()) return
+      track('journey_action', { action: 'connection_check', outcome: ok ? 'success' : 'failed' })
+      setChecks(c => ({ ...c, connection: ok ? 'pass' : 'fail' }))
     })
 
     let stream: MediaStream
@@ -158,10 +161,12 @@ function MicCheck() {
     } catch {
       if (!current()) return
       setChecks(c => ({ ...c, mic: 'fail', audio: 'fail' }))
+      track('journey_action', { action: 'microphone_check', outcome: 'failed' })
       openDrawer('permission')
       return
     }
     if (!current()) { stream.getTracks().forEach(t => t.stop()); return }
+    track('journey_action', { action: 'microphone_check', outcome: 'success' })
     streamRef.current = stream
     setChecks(c => ({ ...c, mic: 'pass', audio: 'checking' }))
 
@@ -227,6 +232,7 @@ function MicCheck() {
   }
 
   function retry() {
+    track('journey_action', { action: 'retry_device_check' })
     setDrawerOpen(false)
     setTimeout(runChecks, 200)
   }

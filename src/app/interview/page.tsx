@@ -1,4 +1,5 @@
 'use client'
+import { track } from '@/lib/analytics'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useSession } from 'next-auth/react'
@@ -376,15 +377,22 @@ function InterviewRoom() {
       // 5. Data channel for events
       const dc = pc.createDataChannel('oai-events')
       dc.onopen    = () => {
+        track('journey_action', { action: 'realtime_connection', outcome: 'success' })
         setConnStatus('connected')
         startTimer(timeLeftRef.current)
         // Server VAD only replies after the candidate speaks — ask Alex to open
         dc.send(JSON.stringify({ type: 'response.create' }))
       }
       dc.onmessage = e => handleRealtimeEvent(JSON.parse(e.data))
-      dc.onerror   = () => setConnStatus('error')
+      dc.onerror = () => {
+        track('journey_action', { action: 'realtime_connection', outcome: 'failed' })
+        setConnStatus('error')
+      }
       dc.onclose   = () => {
-        if (!endingRef.current) setConnStatus('disconnected')
+        if (!endingRef.current) {
+          track('journey_action', { action: 'realtime_connection', outcome: 'disconnected' })
+          setConnStatus('disconnected')
+        }
       }
 
       // 6. SDP offer/answer
@@ -412,6 +420,7 @@ function InterviewRoom() {
     } catch (err: any) {
       abandon()
       if (run.cancelled) return
+      track('journey_action', { action: 'realtime_connection', outcome: 'failed' })
       console.error('Realtime init failed:', err)
       setConnError(err?.message || 'Could not connect to Alex')
       setConnStatus('error')

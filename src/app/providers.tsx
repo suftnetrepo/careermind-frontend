@@ -2,6 +2,7 @@
 import { useEffect } from 'react'
 import { SessionProvider, signOut, useSession } from 'next-auth/react'
 import { api } from '@/lib/api'
+import { JourneyAnalytics } from './journey-analytics'
 
 // Refetching the session runs the NextAuth jwt callback, which renews the
 // backend access token before it expires (see lib/auth.ts)
@@ -26,6 +27,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <SessionProvider refetchInterval={SESSION_REFETCH_SECONDS}>
       <SessionErrorGuard />
+      <JourneyAnalytics />
       {children}
     </SessionProvider>
   )

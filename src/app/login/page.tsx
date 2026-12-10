@@ -1,4 +1,5 @@
 'use client'
+import { track } from '@/lib/analytics'
 import { useState } from 'react'
 import { signIn } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
@@ -17,10 +18,12 @@ export default function LoginPage() {
     e.preventDefault()
     setError('')
     setLoading(true)
+    track('journey_action', { action: 'sign_in', outcome: 'started' })
     const result = await signIn('credentials', {
       email, password, redirect: false,
     })
     setLoading(false)
+    track('journey_action', { action: 'sign_in', outcome: result?.ok ? 'success' : 'failed' })
     if (result?.error) {
       setError('Incorrect email or password')
     } else {

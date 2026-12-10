@@ -1,5 +1,6 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { track } from '@/lib/analytics'
+import { useEffect, useRef, useState } from 'react'
 import { useSession } from 'next-auth/react'
 import { AlertTriangle, BarChart3, BookOpen, CheckCircle2, ChevronDown, Clock3, Code2, Fingerprint, Info, Lightbulb, ListChecks, MessageSquareText, Smartphone, Target, Users } from 'lucide-react'
 import { api } from '@/lib/api'
@@ -28,6 +29,15 @@ export default function FeedbackScores({ interviewId, initial }: Props) {
   const [fbError, setFbError] = useState('')
   const [retrying, setRetrying] = useState(false)
   const [expandedQuestion, setExpandedQuestion] = useState<number | null>(null)
+
+  const reported = useRef<string | null>(null)
+
+  useEffect(() => {
+    const outcome = fb ? 'success' : fbError ? 'pending' : !interviewId ? 'failed' : null
+    if (!outcome || reported.current === outcome) return
+    reported.current = outcome
+    track('journey_action', { action: 'view_feedback', outcome })
+  }, [fb, fbError, interviewId])
 
   // Feedback is generated in the background after the interview ends — poll until ready
   useEffect(() => {

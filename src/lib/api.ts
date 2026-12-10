@@ -1,3 +1,4 @@
+import { trackOutcome } from '@/lib/analytics'
 import type {
   AdminInterview, AdminInterviewDetail, AdminOverview, AdminRevenue, AdminUser, CheckReady, CoachingNote, FeedbackReport,
   InterviewSession, Paged, StudyMaterials, StudyModel, User,
@@ -5,7 +6,28 @@ import type {
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 
-async function request<T>(
+const trackedOperations = new Map([
+  ['POST /api/v1/auth/register', 'register'],
+  ['POST /api/v1/auth/verify-email', 'verify_email'],
+  ['POST /api/v1/auth/resend-verification', 'resend_verification'],
+  ['DELETE /api/v1/auth/account', 'delete_account'],
+  ['POST /api/v1/sessions/checkout', 'open_checkout'],
+  ['POST /api/v1/interviews/setup', 'generate_interview'],
+  ['POST /api/v1/interviews/start', 'start_interview'],
+  ['POST /api/v1/interviews/end', 'complete_interview'],
+])
+
+function request<T>(path: string, options: RequestInit & { token?: string } = {}): Promise<T> {
+  const method = options.method ?? 'GET'
+  const action = trackedOperations.get(`${method} ${path}`)
+    ?? (method === 'POST' && /^\/api\/v1\/interviews\/[^/]+\/study-materials$/.test(path)
+      ? 'generate_study_materials' : undefined)
+  return action
+    ? trackOutcome(action, () => fetchJson<T>(path, options))
+    : fetchJson<T>(path, options)
+}
+
+async function fetchJson<T>(
   path: string,
   options: RequestInit & { token?: string } = {}
 ): Promise<T> {
@@ -138,7 +160,7 @@ export const api = {
       ),
 
     // Multipart upload — request() forces a JSON content type, so this uses fetch directly
-    uploadCv: async (token: string, file: File) => {
+    uploadCv: (token: string, file: File) => trackOutcome('upload_cv', async () => {
       const formData = new FormData()
       formData.append('file', file)
       const res = await fetch(`${API_URL}/api/v1/interviews/upload-cv`, {
@@ -151,7 +173,7 @@ export const api = {
         throw new Error(error.detail || 'Upload failed')
       }
       return res.json() as Promise<{ cv_text: string; pages: number; words: number }>
-    },
+    }),
 
     generateStudyMaterials: (token: string, interview_id: string, model: StudyModel = 'gpt-4o') =>
       request<StudyMaterials>(

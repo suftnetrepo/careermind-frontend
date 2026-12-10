@@ -1,4 +1,5 @@
 'use client'
+import { track } from '@/lib/analytics'
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
@@ -62,8 +63,14 @@ export default function PreviewPage() {
   const price = priceDisplay(interview?.duration_minutes, interview?.amount_pence)
   const firstName = session?.user?.name?.split(' ')[0] || 'Candidate'
 
+  function changeSetup() {
+    track('journey_action', { action: 'change_setup' })
+    router.push('/setup')
+  }
+
   async function handleStart() {
     if (!session?.accessToken || !interview?.interview_id) return
+    track('journey_action', { action: interview.is_free ? 'choose_free_interview' : 'choose_paid_interview' })
     if (!interview.is_free) { router.push('/checkout'); return }
     // Same path as paid interviews: the mic check starts the interview once it passes
     setLoading(true)
@@ -77,12 +84,12 @@ export default function PreviewPage() {
       <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 px-5 backdrop-blur-xl sm:px-8">
         <div className="mx-auto flex h-20 max-w-7xl items-center justify-between">
           <Link href="/dashboard" aria-label="Interquis dashboard"><Brand /></Link>
-          <div className="flex items-center gap-3 sm:gap-5"><span className={`hidden items-center gap-2 rounded-full px-4 py-2 text-xs font-bold sm:inline-flex ${interview.is_free ? 'bg-violet-50 text-violet-700' : 'bg-slate-100 text-slate-600'}`}><Zap className="h-3.5 w-3.5" fill="currentColor" />{interview.is_free ? '1 free interview remaining' : `${price} interview`}</span><button onClick={() => router.push('/setup')} className="hidden items-center gap-2 text-sm font-semibold text-slate-500 transition hover:text-indigo-600 sm:inline-flex"><ArrowLeft className="h-4 w-4" />Change setup</button><span className="hidden h-7 w-px bg-slate-200 md:block" /><span className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-950 text-sm font-extrabold text-white">{firstName.charAt(0).toUpperCase()}</span><span className="hidden text-sm font-bold text-slate-800 md:block">{firstName}</span></div>
+          <div className="flex items-center gap-3 sm:gap-5"><span className={`hidden items-center gap-2 rounded-full px-4 py-2 text-xs font-bold sm:inline-flex ${interview.is_free ? 'bg-violet-50 text-violet-700' : 'bg-slate-100 text-slate-600'}`}><Zap className="h-3.5 w-3.5" fill="currentColor" />{interview.is_free ? '1 free interview remaining' : `${price} interview`}</span><button onClick={changeSetup} className="hidden items-center gap-2 text-sm font-semibold text-slate-500 transition hover:text-indigo-600 sm:inline-flex"><ArrowLeft className="h-4 w-4" />Change setup</button><span className="hidden h-7 w-px bg-slate-200 md:block" /><span className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-950 text-sm font-extrabold text-white">{firstName.charAt(0).toUpperCase()}</span><span className="hidden text-sm font-bold text-slate-800 md:block">{firstName}</span></div>
         </div>
       </header>
 
       <main className="mx-auto max-w-6xl px-5 py-8 sm:px-8 lg:py-12">
-        <button onClick={() => router.push('/setup')} className="mb-6 inline-flex items-center gap-2 text-sm font-bold text-slate-500 sm:hidden"><ArrowLeft className="h-4 w-4" />Change setup</button>
+        <button onClick={changeSetup} className="mb-6 inline-flex items-center gap-2 text-sm font-bold text-slate-500 sm:hidden"><ArrowLeft className="h-4 w-4" />Change setup</button>
 
         <section className="relative overflow-hidden rounded-[32px] border border-indigo-100 bg-[radial-gradient(circle_at_80%_35%,rgba(167,139,250,.25),transparent_28%),linear-gradient(135deg,#fff_0%,#f7f8ff_60%,#eef2ff_100%)] px-6 py-12 text-center shadow-[0_24px_70px_rgba(79,70,229,.09)] sm:px-10 sm:py-14">
           <div className="absolute -left-24 bottom-0 h-52 w-80 rounded-full bg-sky-100/50 blur-2xl" /><div className="absolute -right-16 -top-16 h-64 w-64 rounded-full border-[30px] border-white/50" />

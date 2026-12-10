@@ -1,4 +1,5 @@
 'use client'
+import { track } from '@/lib/analytics'
 import { useEffect, useState } from 'react'
 import { signOut, useSession } from 'next-auth/react'
 import { api } from '@/lib/api'
@@ -15,6 +16,7 @@ export default function DeleteAccount() {
 
   function closeModal() {
     if (deleting) return
+    track('journey_action', { action: 'cancel_account_deletion' })
     setShowDeleteModal(false)
     setDeleteConfirm('')
     setDeleteError('')
@@ -45,7 +47,10 @@ export default function DeleteAccount() {
     <>
       <div className="mt-8 border-t border-gray-100 py-8">
         <button
-          onClick={() => setShowDeleteModal(true)}
+          onClick={() => {
+            track('journey_action', { action: 'open_account_deletion' })
+            setShowDeleteModal(true)
+          }}
           className="text-xs text-gray-300 transition-colors hover:text-red-400">
           Delete account
         </button>
