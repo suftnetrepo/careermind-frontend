@@ -14,10 +14,12 @@ To validate in a separate test environment, copy the
 analytics variables from `.env.example`, set the Firebase web app values, and
 set `NEXT_PUBLIC_ANALYTICS_TEST_MODE=true` before building or starting Next.js.
 
-Disable Enhanced Measurement in the GA4 test stream before testing. The app
-sends its own page views and filters the fields it supplies. In GA4 DebugView
-or browser network requests, verify that analytics requests contain no query
-strings, verification tokens, interview IDs, or form contents.
+Disable Enhanced Measurement on the CareerMind GA4 web stream before testing.
+The app sends its own page views with sanitized URLs. Check that a visit sends
+one app-generated `page_view` with `journey_step` and that the event appears in
+DebugView. In browser network requests, verify that analytics requests contain
+no query strings in page or referrer URLs, verification tokens, interview
+IDs, or form contents.
 
 Walk landing → registration → verification → sign-in → dashboard, then test
 the free and paid interview paths through setup, preview, device checks, live

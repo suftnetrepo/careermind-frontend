@@ -112,6 +112,7 @@ export function track(name: string, fields: EventFields = {}) {
     if (!mayTrackAnalytics()) return
     sdk?.logEvent(sdk.analytics, name, {
       ...fields,
+      debug_mode: true,
       journey_step: step,
       page_location: window.location.origin + pathname,
       page_title: step,
