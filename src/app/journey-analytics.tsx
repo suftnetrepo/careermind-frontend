@@ -1,12 +1,26 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { useSession } from 'next-auth/react'
 import { usePathname } from 'next/navigation'
-import { analyticsEnabled, analyticsRoute, track } from '@/lib/analytics'
+import {
+  analyticsRoute,
+  mayTrackAnalytics,
+  setStaffAnalyticsTest,
+  staffAnalyticsDeadline,
+  track,
+} from '@/lib/analytics'
 
 export function JourneyAnalytics() {
   const pathname = usePathname()
+  const { status, data: session } = useSession()
   const previousPath = useRef<string | null>(null)
+
+  useEffect(() => {
+    if ((status === 'unauthenticated' || session?.error) && staffAnalyticsDeadline()) {
+      setStaffAnalyticsTest(false)
+    }
+  }, [status, session?.error])
 
   useEffect(() => {
     if (previousPath.current === pathname) return
@@ -15,7 +29,7 @@ export function JourneyAnalytics() {
   }, [pathname])
 
   useEffect(() => {
-    if (!analyticsEnabled) return
+    if (!mayTrackAnalytics()) return
 
     function trackNavigation(event: MouseEvent) {
       if (!(event.target instanceof Element)) return

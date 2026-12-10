@@ -16,7 +16,33 @@ const routes = new Map([
   ['/terms', 'terms'],
 ])
 
-export const analyticsEnabled = process.env.NEXT_PUBLIC_ANALYTICS_TEST_MODE === 'true'
+const siteWideTestMode = process.env.NEXT_PUBLIC_ANALYTICS_TEST_MODE === 'true'
+const staffTestKey = 'careermind.analytics.staff-test-until'
+const staffTestDurationMs = 30 * 60 * 1000
+
+export function staffAnalyticsDeadline() {
+  try {
+    const deadline = Number(window.sessionStorage.getItem(staffTestKey))
+    const remaining = deadline - Date.now()
+    return remaining > 0 && remaining <= staffTestDurationMs ? deadline : 0
+  } catch {
+    return 0
+  }
+}
+
+export function setStaffAnalyticsTest(enabled: boolean) {
+  if (enabled) {
+    window.sessionStorage.setItem(staffTestKey, String(Date.now() + staffTestDurationMs))
+  } else {
+    window.sessionStorage.removeItem(staffTestKey)
+    if (staffTimer) clearTimeout(staffTimer)
+    void client?.then(sdk => sdk?.disable()).catch(() => {})
+  }
+}
+
+export function mayTrackAnalytics() {
+  return typeof window !== 'undefined' && (siteWideTestMode || staffAnalyticsDeadline() > 0)
+}
 
 export function analyticsRoute(pathname: string) {
   return routes.get(pathname)
@@ -31,6 +57,13 @@ type EventFields = {
 }
 
 async function initAnalytics() {
+  const staffDeadline = siteWideTestMode ? 0 : staffAnalyticsDeadline()
+  if (!siteWideTestMode) {
+    if (!staffDeadline) return
+    const response = await fetch('/api/analytics/staff', { cache: 'no-store' })
+    if (response.status !== 204) return
+  }
+
   const measurementId = process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID
   const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY
   const appId = process.env.NEXT_PUBLIC_FIREBASE_APP_ID
@@ -45,9 +78,12 @@ async function initAnalytics() {
   const name = 'careermind-analytics'
   const app = getApps().find(app => app.name === name)
     ?? initializeApp({ apiKey, appId, projectId, measurementId }, name)
+  if (!siteWideTestMode && staffAnalyticsDeadline() !== staffDeadline) return
+
   const analytics = sdk.initializeAnalytics(app, {
     config: {
       send_page_view: false,
+      debug_mode: true,
       allow_google_signals: false,
       allow_ad_personalization_signals: false,
       page_location: window.location.origin + '/',
@@ -55,22 +91,29 @@ async function initAnalytics() {
       page_title: 'CareerMind',
     },
   })
-  return { analytics, logEvent: sdk.logEvent }
+  const disable = () => sdk.setAnalyticsCollectionEnabled(analytics, false)
+  if (staffDeadline) {
+    staffTimer = setTimeout(disable, Math.max(0, staffDeadline - Date.now()))
+  }
+  return { analytics, logEvent: sdk.logEvent, disable }
 }
 
 let client: ReturnType<typeof initAnalytics> | undefined
+let staffTimer: ReturnType<typeof setTimeout> | undefined
 
 export function track(name: string, fields: EventFields = {}) {
-  if (!analyticsEnabled || typeof window === 'undefined') return
-  const step = analyticsRoute(window.location.pathname)
+  if (!mayTrackAnalytics()) return
+  const pathname = window.location.pathname
+  const step = analyticsRoute(pathname)
   if (!step) return
 
   client ??= initAnalytics()
   void client.then(sdk => {
+    if (!mayTrackAnalytics()) return
     sdk?.logEvent(sdk.analytics, name, {
       ...fields,
       journey_step: step,
-      page_location: window.location.origin + window.location.pathname,
+      page_location: window.location.origin + pathname,
       page_title: step,
       page_referrer: '',
     })
@@ -78,7 +121,7 @@ export function track(name: string, fields: EventFields = {}) {
 }
 
 export async function trackOutcome<T>(action: string, operation: () => Promise<T>): Promise<T> {
-  if (!analyticsEnabled || typeof window === 'undefined') return operation()
+  if (!mayTrackAnalytics()) return operation()
   const startedAt = performance.now()
   track('journey_action', { action, outcome: 'started' })
   try {

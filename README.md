@@ -2,7 +2,15 @@
 
 ## Journey analytics
 
-Collection defaults to off. To validate in a test environment, copy the
+Collection defaults to off. On the live site, keep
+`NEXT_PUBLIC_ANALYTICS_TEST_MODE=false` and leave the Firebase web configuration
+in place. An admin can open `/admin` and select **Start analytics test**.
+The dashboard opens in the same tab. That tab can send GA4 debug events for
+30 minutes while the admin is signed in. Return to `/admin` and select
+**Stop analytics test** to end the test early. Use a test interview and avoid
+real payments when exercising the live flow.
+
+To validate in a separate test environment, copy the
 analytics variables from `.env.example`, set the Firebase web app values, and
 set `NEXT_PUBLIC_ANALYTICS_TEST_MODE=true` before building or starting Next.js.
 

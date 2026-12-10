@@ -60,8 +60,8 @@ export const api = {
     register: (data: { name: string; email: string; password: string }) =>
       request('/api/v1/auth/register', { method: 'POST', body: JSON.stringify(data) }),
 
-    me: (token: string) =>
-      request<User>('/api/v1/auth/me', { token }),
+    me: (token: string, options?: Pick<RequestInit, 'cache'>) =>
+      request<User>('/api/v1/auth/me', { token, ...options }),
 
     // No login needed — the link from the email may be opened on another device
     verifyEmail: (verificationToken: string) =>
