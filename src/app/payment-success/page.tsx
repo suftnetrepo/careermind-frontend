@@ -44,7 +44,7 @@ function PaymentSuccess() {
       }
       if (attempt >= POLL_ATTEMPTS) {
         track('journey_action', { action: 'payment_verified_on_return', outcome: 'pending' })
-        setError('Payment confirmed but interview is still being set up. Check your dashboard.')
+        setError('We haven’t verified your payment yet. Check your dashboard before trying to pay again.')
         setLoading(false)
         return
       }

@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import Header from '@/components/layout/Header'
+import type { ReactNode } from 'react'
 
 export interface LegalSection {
   title:   string
@@ -7,10 +8,11 @@ export interface LegalSection {
 }
 
 // Shared layout for /privacy and /terms
-export default function LegalPage({ title, updated, sections }: {
+export default function LegalPage({ title, updated, sections, children }: {
   title:    string
   updated:  string
   sections: LegalSection[]
+  children?: ReactNode
 }) {
   return (
     <div className="min-h-screen bg-white">
@@ -24,6 +26,7 @@ export default function LegalPage({ title, updated, sections }: {
             <p className="text-sm text-gray-600 leading-relaxed">{section.content}</p>
           </section>
         ))}
+        {children}
         <p className="text-sm text-gray-400 border-t border-gray-100 pt-6">
           Questions? Email <a href="mailto:info@suftnet.com" className="text-indigo-500 hover:underline">info@suftnet.com</a>
           {' · '}<Link href="/" className="text-indigo-500 hover:underline">Back to Interquis</Link>

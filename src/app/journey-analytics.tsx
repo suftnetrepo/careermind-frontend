@@ -5,7 +5,10 @@ import { useSession } from 'next-auth/react'
 import { usePathname } from 'next/navigation'
 import {
   analyticsRoute,
+  analyticsPreferenceEvent,
+  analyticsPreferenceKey,
   mayTrackAnalytics,
+  syncAnalyticsCollection,
   setStaffAnalyticsTest,
   staffAnalyticsDeadline,
   track,
@@ -23,14 +26,35 @@ export function JourneyAnalytics() {
   }, [status, session?.error])
 
   useEffect(() => {
-    if (previousPath.current === pathname) return
+    if (!mayTrackAnalytics() || previousPath.current === pathname) return
     previousPath.current = pathname
     track('page_view')
   }, [pathname])
 
   useEffect(() => {
-    if (!mayTrackAnalytics()) return
+    function updateCollection() {
+      syncAnalyticsCollection()
+      if (!mayTrackAnalytics()) {
+        previousPath.current = null
+      } else if (previousPath.current !== window.location.pathname) {
+        previousPath.current = window.location.pathname
+        track('page_view')
+      }
+    }
 
+    function updateFromOtherTab(event: StorageEvent) {
+      if (event.key === analyticsPreferenceKey || event.key === null) updateCollection()
+    }
+
+    window.addEventListener(analyticsPreferenceEvent, updateCollection)
+    window.addEventListener('storage', updateFromOtherTab)
+    return () => {
+      window.removeEventListener(analyticsPreferenceEvent, updateCollection)
+      window.removeEventListener('storage', updateFromOtherTab)
+    }
+  }, [])
+
+  useEffect(() => {
     function trackNavigation(event: MouseEvent) {
       if (!(event.target instanceof Element)) return
       const link = event.target.closest<HTMLAnchorElement>('a[href]')

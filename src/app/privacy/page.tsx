@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import LegalPage from '@/components/legal/LegalPage'
+import { AnalyticsSettingsButton } from '@/components/legal/AnalyticsPreferences'
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
@@ -11,7 +12,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy Policy"
-      updated="October 2026"
+      updated="December 2026"
       sections={[
         {
           title: 'Who we are',
@@ -31,7 +32,7 @@ export default function PrivacyPage() {
         {
           title: 'How we use your data',
           content:
-            'Your data is used solely to provide the Interquis service — generating interview questions, ' +
+            'Your account and interview data are used to provide the Interquis service — generating interview questions, ' +
             'conducting voice interviews, producing feedback and study materials, sending account emails such as ' +
             'email confirmation, and keeping the service secure and working. We do not sell your data or use it ' +
             'to train AI models. Authorised Suftnet staff may review interview scores and feedback summaries for ' +
@@ -61,7 +62,7 @@ export default function PrivacyPage() {
             'We share data only with the providers needed to run Interquis, and only what each one needs: ' +
             'OpenAI (interview questions, voice interviews, feedback), Stripe (payments), Neon (database hosting), ' +
             'Render (application hosting), Brevo (account emails) and Sentry (error monitoring, with interview ' +
-            'content removed from error reports).',
+            'content removed from error reports). With your permission, we also use Google Analytics to measure website usage.',
         },
         {
           title: 'International transfers',
@@ -80,9 +81,15 @@ export default function PrivacyPage() {
         {
           title: 'Cookies',
           content:
-            'We use only essential cookies required for signing in. We do not use tracking or advertising cookies.',
+            'We use essential cookies for sign-in and save your analytics choice in your browser. ' +
+            'If you allow optional analytics, Google Analytics can use cookies and browser identifiers to measure ' +
+            'page visits, navigation, and outcomes such as whether a device check passed. Our journey events exclude ' +
+            'account details, interview content and URL query strings. You can withdraw permission at any time using ' +
+            'Change analytics preferences below. The service is available if you decline.',
         },
       ]}
-    />
+    >
+      <AnalyticsSettingsButton />
+    </LegalPage>
   )
 }
